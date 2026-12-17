@@ -10,8 +10,8 @@ package transfer
 
 import (
 	"fmt"
+
 	engine "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/internal/aspose/engine"
-	"os"
 
 	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/datasource"
 	toolkiterrors "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/errors"
@@ -326,56 +326,4 @@ func resolveXMLMap(requested string, available []string) (string, error) {
 		return "", fmt.Errorf("workbook defines %d xml maps %v; name one with WithXMLMap: %w",
 			len(available), available, toolkiterrors.ErrXMLMapAmbiguous)
 	}
-}
-
-// ExportWorksheetToJsonFile exports a worksheet's used range as JSON straight
-// from file to file.
-//
-// Deprecated: use ExportWorksheetToJson with a datasource.FilePathSource and
-// datasource.FilePathSink instead.
-func ExportWorksheetToJsonFile(spreadsheet string, worksheet string, outputPath string) error {
-	if err := requireFile(spreadsheet); err != nil {
-		return err
-	}
-	return ExportWorksheetToJson(datasource.FilePathSource(spreadsheet), datasource.FilePathSink(outputPath), WithSheet(worksheet))
-}
-
-// ExportRangeToJsonFile exports a cell range as JSON straight from file to
-// file.
-//
-// Deprecated: use ExportRangeToJson with a datasource.FilePathSource and
-// datasource.FilePathSink instead.
-func ExportRangeToJsonFile(spreadsheet string, worksheet string, startCellName string, endCellName string, outputPath string) error {
-	if err := requireFile(spreadsheet); err != nil {
-		return err
-	}
-	return ExportRangeToJson(
-		datasource.FilePathSource(spreadsheet),
-		datasource.FilePathSink(outputPath),
-		WithSheet(worksheet), WithStartCell(startCellName), WithEndCell(endCellName),
-	)
-}
-
-// ExportSpreadsheetToXmlFile exports the whole workbook as XML straight from
-// file to file.
-//
-// Deprecated: use ExportSpreadsheetToXml with a datasource.FilePathSource and
-// datasource.FilePathSink instead.
-func ExportSpreadsheetToXmlFile(spreadsheet string, mapName string, outputPath string) error {
-	if err := requireFile(spreadsheet); err != nil {
-		return err
-	}
-	return ExportSpreadsheetToXml(datasource.FilePathSource(spreadsheet), datasource.FilePathSink(outputPath), WithXMLMap(mapName))
-}
-
-// requireFile returns ErrInputIsFolder when the given path is a directory.
-func requireFile(path string) error {
-	fileInfo, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	if fileInfo.IsDir() {
-		return fmt.Errorf("%q is a folder, expected a file: %w", path, toolkiterrors.ErrInputIsFolder)
-	}
-	return nil
 }

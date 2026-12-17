@@ -97,51 +97,15 @@ if err := zipWriter.Close(); err != nil {
 os.WriteFile("out/split.zip", zipBuf.Bytes(), 0644)
 ```
 
-## Deprecated functions
+## Removed legacy entry points (v26.12.0)
 
-The following entry points predate the sink-based `Merge` / `Split` and are kept as thin wrappers for backward compatibility. New code should call `Merge` or `Split` with the appropriate sink.
+The pre-sink entry points — `MergeSpreadsheets`, `MergeSpreadsheetsToWriter`, `MergeSpreadsheetsToFile`, `SplitSpreadsheet`, `SplitSpreadsheetToZipWriter`, and `SplitSpreadsheetToFolder` — were deprecated during the v26 sink migration and have been removed.
 
-### MergeSpreadsheets
-
-```go
-// Deprecated: use Merge with a datasource.BytesSink instead.
-func MergeSpreadsheets(sources []datasource.DataSource, opt saveoptions.SaveOption) ([]byte, error)
-```
-
-### MergeSpreadsheetsToWriter
-
-```go
-// Deprecated: use Merge with datasource.NewWriterSink instead.
-func MergeSpreadsheetsToWriter(sources []datasource.DataSource, w io.Writer, opt saveoptions.SaveOption) error
-```
-
-### MergeSpreadsheetsToFile
-
-```go
-// Deprecated: use Merge with datasource.FilePathSource inputs and a
-// datasource.FilePathSink instead.
-func MergeSpreadsheetsToFile(inputPaths []string, outputPath string) error
-```
-
-### SplitSpreadsheet
-
-```go
-// Deprecated: use Split with a datasource.ZipSink over an in-memory zip.Writer.
-func SplitSpreadsheet(source datasource.DataSource, outSaveOption saveoptions.SaveOption) ([]byte, error)
-```
-
-### SplitSpreadsheetToZipWriter
-
-```go
-// Deprecated: use Split with a datasource.ZipSink instead.
-func SplitSpreadsheetToZipWriter(source datasource.DataSource, zipWriter *zip.Writer, outSaveOption saveoptions.SaveOption) error
-```
-
-### SplitSpreadsheetToFolder
-
-```go
-// Deprecated: use Split with a datasource.FolderSink instead.
-func SplitSpreadsheetToFolder(inputPath string, outputFolder string) error
-```
-
-Note that `Split` names each file `<sheet>.<ext>`, whereas `SplitSpreadsheetToFolder` uses the source file's base name as a prefix (`<base>_<sheet>.<ext>`).
+| Removed function | Replacement |
+|------------------|-------------|
+| `MergeSpreadsheets(sources, opt)` | `Merge(sources, opt, &datasource.BytesSink{})`, then `sink.Bytes()` |
+| `MergeSpreadsheetsToWriter(sources, w, opt)` | `Merge(sources, opt, datasource.NewWriterSink(w))` |
+| `MergeSpreadsheetsToFile(paths, out)` | wrap each path in `datasource.FilePathSource`, resolve the format from `out`'s extension with `formats.Get`, then `Merge(sources, opt, datasource.FilePathSink(out))` |
+| `SplitSpreadsheet(source, opt)` | `Split(source, opt, datasource.NewZipSink(zip.NewWriter(&buf)))`, then close the zip writer and take `buf.Bytes()` |
+| `SplitSpreadsheetToZipWriter(source, zw, opt)` | `Split(source, opt, datasource.NewZipSink(zw))` |
+| `SplitSpreadsheetToFolder(in, dir)` | `Split(datasource.FilePathSource(in), opt, datasource.FolderSink(dir))` — note that `Split` names each file `<sheet>.<ext>`, not the old `<base>_<sheet>.<ext>` |

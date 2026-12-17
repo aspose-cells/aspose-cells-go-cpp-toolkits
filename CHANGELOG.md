@@ -5,7 +5,98 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [26.11.0] - 2026-11-10
+## [Unreleased]
+
+### Changed
+
+- Upgraded the engine dependency to Aspose.Cells for Go via C++ v26.12.0.
+  Engine v26.12.0 no longer bundles its native libraries in the module: the
+  binding downloads them into the user cache on first run (overridable via
+  `ASPOSE_CELLS_LIB_DIR` / `ASPOSE_CELLS_CACHE_DIR` / `ASPOSE_CELLS_DOWNLOAD_URL`).
+  `editor.AddPivotTable` now passes the table name through the binding's
+  `PivotTableCreateOptions` (the old `Add` overload it used is gone). The
+  scripts, both CI pipelines, and the docs no longer wire `PATH` or
+  `LD_LIBRARY_PATH` to the module cache, and no longer assume
+  `go list -m -f '{{.Dir}}'` has a downloaded module directory.
+- Statement coverage raised from 67.5% to 80.0% (5,653 of 7,063 statements) by
+  sweeping every registered format's `SaveWorkbook`/`Apply` with default and
+  fully configured options, the full validation and conditional-formatting
+  rule matrices, the structural worksheet operations, and the error paths of
+  every public entry point. The CI coverage floor is raised from 60% to 80%
+  in both pipelines.
+
+### Fixed
+
+- Remaining native handles that were left armed for the garbage collector are
+  now disarmed or freed deterministically under the engine lock — the cause of
+  the intermittent access violations inside `NewWorkbook_Stream` when a
+  finalizer ran concurrently with a load:
+  `editor.SetValue` / `SetStyle` / `ClearContents` / `ClearFormats` disarm the
+  `*Range` handles returned by `CreateRange`; `editor.WithAddWorksheet`
+  disarms the `*Worksheet` returned by `Worksheets.Add_String`; conditional
+  formatting and data validation free the caller-created `CellArea` objects
+  after the collection copies them; and the JSON save option keeps its export
+  area alive until the save finishes, then frees it instead of leaving it to
+  a finalizer.
+- `query.ValidationInfo.Areas` and `query.ConditionalFormattingInfo.Areas`
+  now return A1 notation (`["A1:A10"]`) as documented, instead of the engine's
+  diagnostic `CellArea` string (`Aspose.Cells.CellArea(A1:A10)[0,0,9,0]`).
+- The conditional-formatting reader now disarms the per-call `CellArea`
+  handles it reads, closing another finalizer path into the engine.
+
+## [26.12.0] - 2026-12-02
+
+### Added
+
+- Hyperlinks: `editor.AddHyperlink` (with `WithLinkSpan` / `WithLinkText` /
+  `WithScreenTip`) writes them; `query.ReadCellHyperlink` and
+  `query.ReadHyperlinks` read them back as plain Go snapshots. A cell with no
+  hyperlink is the new `errors.ErrHyperlinkNotFound`.
+- Autofilter: `editor.SetAutoFilter` applies a filter over an A1-style area
+  (with `WithFilterCriteria` column criteria), `editor.RemoveAutoFilter`
+  removes it, and `query.ReadAutoFilter` reports the state.
+- Pivot tables: `editor.AddPivotTable` creates one from an A1-style source
+  area with `WithPivotRowFields` / `WithPivotColumnFields` /
+  `WithPivotPageFields` / `WithPivotDataField(name, function)` (twelve
+  consolidation-function names), and `query.ReadPivotTables` reads name,
+  anchor, and per-area field lists back.
+- Shapes: `query.ReadShapes` snapshots every drawing object on a worksheet —
+  name, type ("Picture", "TextBox", "Chart", ...), text, alternative text, and
+  anchor cells.
+- Version-consistency gates in both CI pipelines: the engine version pinned in
+  `go.mod` must match the one CI resolves native libraries for, and every
+  release announced in the CHANGELOG must ship a matching
+  `docs/release-notes/` file.
+- Benchmarks for the typed `WriteRows` path and the direct-to-disk
+  `FilePathSink` save.
+- `examples/features`: a runnable tour of hyperlinks, autofilter, pivot
+  tables, and shape reads — build a report, then read it all back.
+
+### Changed
+
+- Chart export validates the output format before the workbook is opened, so
+  an unsupported `ChartExportOptions.Format` costs nothing and classifies as
+  `ErrUnsupportedFormat` without a load.
+
+### Fixed
+
+- `transfer`'s ambiguous-XML-map error passed two arguments to a three-verb
+  format string; the map list now appears in the message and the wrapped
+  sentinel survives `errors.Is` (previously rendered as `%!w(MISSING)`).
+
+### Removed
+
+- The deprecated compatibility wrappers — ahead of the previously announced
+  v27.0.0 schedule; the sink-based composites are now the only entry points:
+  `converter.ConvertSpreadsheet` / `ConvertToWriter` /
+  `ConvertSpreadsheetToFile`, `manipulator.MergeSpreadsheets` /
+  `MergeSpreadsheetsToWriter` / `MergeSpreadsheetsToFile` /
+  `SplitSpreadsheet` / `SplitSpreadsheetToZipWriter` /
+  `SplitSpreadsheetToFolder`, and the nine `transfer` `*File` /
+  `*IntoSpreadsheet` helpers. The sink-based composites are the only entry
+  points; `examples/convert` now demonstrates the sink shapes exclusively.
+
+## [26.11.0] - 2026-11-12
 
 ### Added
 
@@ -135,6 +226,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   thin wrappers through v26 and are scheduled for removal in v27.0.0.
 - `core.Cleanup()` is required before process exit with engine v26.10.0.
 
-[Unreleased]: https://github.com/aspose-cells/aspose-cells-go-cpp-toolkits/compare/v26.11.0...HEAD
+[Unreleased]: https://github.com/aspose-cells/aspose-cells-go-cpp-toolkits/compare/v26.12.0...HEAD
+[26.12.0]: https://github.com/aspose-cells/aspose-cells-go-cpp-toolkits/compare/v26.11.0...v26.12.0
 [26.11.0]: https://github.com/aspose-cells/aspose-cells-go-cpp-toolkits/compare/v26.10.0...v26.11.0
 [26.10.0]: https://github.com/aspose-cells/aspose-cells-go-cpp-toolkits/releases/tag/v26.10.0

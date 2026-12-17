@@ -2,15 +2,16 @@
 //
 // Returned errors are wrapped with %w so callers can classify failures with
 // errors.Is / errors.As instead of matching on error message strings. For
-// example, a failed conversion can be distinguished from an unsupported
-// output format:
+// example, a missing input file can be distinguished from an unsupported
+// operation:
 //
-//	_, err := converter.ConvertSpreadsheetToFile("in.xlsx", "out.xyz")
-//	if errors.Is(err, toolkiterrors.ErrUnsupportedFormat) {
-//		// fall back to a different extension
-//	}
+//	err := converter.Convert(datasource.FilePathSource("in.xlsx"), opt,
+//		datasource.FilePathSink("out.pdf"))
 //	if errors.Is(err, fs.ErrNotExist) {
 //		// input file is missing (os errors propagate unchanged)
+//	}
+//	if errors.Is(err, toolkiterrors.ErrUnsupportedFormat) {
+//		// the requested operation has no supported format
 //	}
 package errors
 
@@ -195,4 +196,9 @@ var (
 	// recognize is a request for something that is not there, and substituting
 	// another value silently is how a typo becomes a wrong document.
 	ErrInvalidEnumValue = errors.New("invalid enum value")
+
+	// ErrHyperlinkNotFound is returned when a hyperlink read names a cell that
+	// carries no hyperlink, or when the worksheet exposes no usable hyperlink
+	// collection at all.
+	ErrHyperlinkNotFound = errors.New("hyperlink not found")
 )

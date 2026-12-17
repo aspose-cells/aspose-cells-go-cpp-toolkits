@@ -4,6 +4,7 @@
 package examples
 
 import (
+	"os"
 	"path/filepath"
 	"runtime"
 )
@@ -23,7 +24,13 @@ func root(parts ...string) string {
 // regardless of the current working directory. Examples can therefore be run
 // with `go run ./examples/...` from the module root or from inside an example
 // directory without breaking their relative data references.
+//
+// EXAMPLES_DATA_DIR overrides the directory, which is how the examples verifier
+// supplies generated fixtures without writing into the repository.
 func DataPath(name string) string {
+	if dir := os.Getenv("EXAMPLES_DATA_DIR"); dir != "" {
+		return filepath.Join(dir, name)
+	}
 	return root("examples", "data", name)
 }
 
@@ -31,12 +38,18 @@ func DataPath(name string) string {
 // (examples/<name>/out). Writing to an absolute path keeps an example's
 // artifacts inside its own directory no matter where the command was launched
 // from, so a `go run` from the module root never pollutes it.
+//
+// EXAMPLES_OUT_DIR overrides the root of the output tree, which is how the
+// examples verifier runs every example into a temporary directory.
 func OutDir(example string) string {
+	if dir := os.Getenv("EXAMPLES_OUT_DIR"); dir != "" {
+		return filepath.Join(dir, example)
+	}
 	return root("examples", example, "out")
 }
 
 // OutPath returns the absolute path to a single output file inside the given
 // example's out/ directory.
 func OutPath(example, name string) string {
-	return root("examples", example, "out", name)
+	return filepath.Join(OutDir(example), name)
 }

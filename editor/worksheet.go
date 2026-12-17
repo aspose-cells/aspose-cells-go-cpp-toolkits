@@ -208,7 +208,7 @@ func SetValue(beginRow, beginColumn, rows, columns int, value interface{}) Works
 		if err != nil {
 			return err
 		}
-		cellsRange, err := cells.CreateRange_Int_Int_Int_Int(int32(beginRow), int32(beginColumn), int32(rows), int32(columns))
+		cellsRange, err := engine.DerivePtr(cells.CreateRange_Int_Int_Int_Int(int32(beginRow), int32(beginColumn), int32(rows), int32(columns)))
 		if err != nil {
 			return err
 		}
@@ -308,7 +308,7 @@ func SetStyle(beginRow, beginColumn, rows, columns int, actions ...StyleAction) 
 				return err
 			}
 		}
-		_range, err := cells.CreateRange_Int_Int_Int_Int(int32(beginRow), int32(beginColumn), int32(rows), int32(columns))
+		_range, err := engine.DerivePtr(cells.CreateRange_Int_Int_Int_Int(int32(beginRow), int32(beginColumn), int32(rows), int32(columns)))
 		if err != nil {
 			return err
 		}
@@ -441,7 +441,7 @@ func ClearContents(beginRow, beginColumn, rows, columns int) WorksheetAction {
 		if err != nil {
 			return err
 		}
-		cellsRange, err := cells.CreateRange_Int_Int_Int_Int(int32(beginRow), int32(beginColumn), int32(rows), int32(columns))
+		cellsRange, err := engine.DerivePtr(cells.CreateRange_Int_Int_Int_Int(int32(beginRow), int32(beginColumn), int32(rows), int32(columns)))
 		if err != nil {
 			return err
 		}
@@ -469,7 +469,7 @@ func ClearFormats(beginRow, beginColumn, rows, columns int) WorksheetAction {
 		if err != nil {
 			return err
 		}
-		cellsRange, err := cells.CreateRange_Int_Int_Int_Int(int32(beginRow), int32(beginColumn), int32(rows), int32(columns))
+		cellsRange, err := engine.DerivePtr(cells.CreateRange_Int_Int_Int_Int(int32(beginRow), int32(beginColumn), int32(rows), int32(columns)))
 		if err != nil {
 			return err
 		}

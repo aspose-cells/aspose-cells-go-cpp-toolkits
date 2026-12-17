@@ -21,14 +21,20 @@ time).
 - `go vet ./...`.
 - `go build ./...`.
 - `go test ./... -run '^$'` — compiles every test binary (including `TestMain`)
-  without running test bodies. This still links the native library, so linkage
-  problems surface on every change.
+  without running test bodies. Since engine v26.12.0 the native libraries are
+  loaded at runtime rather than linked, so this gate checks the cgo wrappers
+  compile without needing the libraries present.
 
 ### Runs when a license is configured
 
 - `go test ./... -count=1 -timeout 20m` — the full engine suite.
+- `go run ./tools/verify_examples` — runs every example program and compares a
+  normalized snapshot of its output against the golden files in
+  `tools/verify_examples/testdata`. See
+  [tools/verify_examples/README.md](../tools/verify_examples/README.md). CI
+  never passes `-update`.
 - `go test ./tests -race -count=1 -timeout 30m` — the race detector.
-- Coverage over every package (`-coverpkg=./...`), with a **60% statement
+- Coverage over every package (`-coverpkg=./...`), with a **80% statement
   floor**. The pipeline fails below the floor and uploads `coverage.out` as an
   artifact.
 
@@ -69,15 +75,18 @@ The GitLab test jobs only exist when the variable is present
 (`rules: if: $ASPOSE_LICENSE_B64`). For merge requests from forks, protect the
 variable so it is not exposed; the quality job still runs.
 
-## Native library resolution
+## Native libraries
 
-The Aspose.Cells Go module ships its native library inside the module cache:
+Since Aspose.Cells for Go via C++ v26.12.0 the engine module no longer bundles
+its native libraries in the module cache. On the first engine call the binding
+downloads them into the user cache (`%LocalAppData%\aspose\cells-go\<version>\windows_amd64`
+on Windows, `~/.cache/aspose/cells-go/<version>/linux_amd64` on Linux) and
+reuses them afterwards. The pipelines therefore only run `go mod download`; no
+`LD_LIBRARY_PATH`/`PATH` wiring is involved.
 
-- Linux: `<GOMODCACHE>/github.com/aspose-cells/aspose-cells-go-cpp/v26@v26.10.0/lib/linux_x86_64`
-- Windows: `<GOMODCACHE>/github.com/aspose-cells/aspose-cells-go-cpp/v26@v26.10.0/lib/win_x86_64`
-
-The pipelines add that directory to `LD_LIBRARY_PATH` (Linux) or `PATH`
-(Windows) after `go mod download`, so no manual library installation is needed.
+For runners without access to GitHub Releases, pre-install the libraries and set
+`ASPOSE_CELLS_LIB_DIR`, or point `ASPOSE_CELLS_DOWNLOAD_URL` (and optionally
+`ASPOSE_CELLS_ARCHIVE_SHA256`) at a mirror.
 
 **Windows** additionally needs a MinGW toolchain for cgo. The workflow checks
 for `gcc` and installs the Chocolatey `mingw` package when it is missing.
@@ -88,8 +97,6 @@ for `gcc` and installs the Chocolatey `mingw` package when it is missing.
 Linux:
 
 ```sh
-export LD_LIBRARY_PATH="$(go env GOMODCACHE)/github.com/aspose-cells/aspose-cells-go-cpp/v26@v26.10.0/lib/linux_x86_64:$LD_LIBRARY_PATH"
-
 git ls-files '*.go' | grep -v '^agent/ResultOutput/' | xargs gofmt -l
 go vet ./...
 go build ./...
@@ -101,24 +108,14 @@ go test ./... -count=1 -timeout 20m
 go test ./tests -race -count=1 -timeout 30m
 go test ./tests -count=1 -coverpkg=./... -coverprofile=coverage.out -timeout 20m
 go tool cover -func=coverage.out | tail -1
+
+# Run the example snapshot gate (goldens live in tools/verify_examples/testdata)
+go run ./tools/verify_examples
 ```
 
-Windows (Git Bash). Exporting a POSIX `PATH` is not enough for the Windows
-DLL loader, so set `PATH` inside `cmd.exe` for the test process:
-
-```sh
-lib="$(go env GOMODCACHE)/github.com/aspose-cells/aspose-cells-go-cpp/v26@v26.10.0/lib/win_x86_64"
-cmd //c "set PATH=$(cygpath -w "$lib");%PATH% && go test ./... -count=1 -timeout 20m"
-```
-
-Alternatively, `go test -c -o out/tests.exe ./tests`, copy both DLLs beside
-`tests.exe`, and run it directly. PowerShell:
-
-```powershell
-$lib = "$(go env GOMODCACHE)\github.com\aspose-cells\aspose-cells-go-cpp\v26@v26.10.0\lib\win_x86_64"
-$env:Path = "$lib;$env:Path"
-go test ./... -count=1 -timeout 20m
-```
+Windows: the same commands work from PowerShell or Git Bash once a C/C++
+toolchain (MinGW `gcc`) is on `PATH`. No DLL directory setup is needed — the
+engine downloads its libraries on first use (or uses `ASPOSE_CELLS_LIB_DIR`).
 
 The coverage floor is enforced by CI, not by `go test`; compare the `total:`
 line yourself when running locally.

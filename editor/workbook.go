@@ -41,7 +41,10 @@ func WithAddWorksheet(newSheetName string) WorkbookAction {
 		if err != nil {
 			return err
 		}
-		_, err = wss.Add_String(newSheetName)
+		// The engine returns a fresh *Worksheet wrapper carrying a finalizer;
+		// the sheet belongs to the workbook, so disarm the wrapper before
+		// dropping it — left armed, a GC finalizer would delete a live sheet.
+		_, err = engine.Derive(wss.Add_String(newSheetName))
 		return err
 	}
 }

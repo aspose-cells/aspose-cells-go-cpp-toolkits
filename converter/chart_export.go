@@ -159,6 +159,9 @@ func exportChart(src datasource.DataSource, sheetIndex, chartIndex int, opts *Ch
 	if err := validateQuality(opts); err != nil {
 		return nil, err
 	}
+	if err := validateFormat(opts); err != nil {
+		return nil, err
+	}
 
 	chart, workbook, err := resolveChart(src, sheetIndex, chartIndex, opts.Password)
 	if err != nil {
@@ -176,7 +179,19 @@ func exportChart(src datasource.DataSource, sheetIndex, chartIndex int, opts *Ch
 	case ChartExportFormatPDF:
 		return renderChartToPDF(chart, opts, width, height)
 	default:
+		// Unreachable: validateFormat rejects unknown formats before the load.
 		return nil, fmt.Errorf("unsupported chart export format %q: %w", opts.Format, toolkiterrors.ErrUnsupportedFormat)
+	}
+}
+
+// validateFormat rejects an unknown export format before the workbook is even
+// opened, so a typo costs nothing and classifies as ErrUnsupportedFormat.
+func validateFormat(opts *ChartExportOptions) error {
+	switch opts.Format {
+	case ChartExportFormatPNG, ChartExportFormatJPEG, ChartExportFormatSVG, ChartExportFormatPDF:
+		return nil
+	default:
+		return fmt.Errorf("unsupported chart export format %q: %w", opts.Format, toolkiterrors.ErrUnsupportedFormat)
 	}
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_all.sh - Build, vet, format-check, test, and run all examples
+# run_all.sh - Build, vet, format-check, and run all examples
 
 set -euo pipefail
 
@@ -27,27 +27,13 @@ if [[ -n "$unformatted" ]]; then
 fi
 echo "Format check passed"
 
-echo "=== 4. Resolve native library directory ==="
-mod_dir=$(go list -m -f '{{.Dir}}' github.com/aspose-cells/aspose-cells-go-cpp/v26)
-if [[ "$OSTYPE" == "msys" ]] || [[ "$(uname)" == "MINGW"* ]] || [[ "$(uname)" == "CYGWIN"* ]]; then
-    # Go returns a native path (C:\...). Convert it to a POSIX path before
-    # appending to PATH, otherwise the drive-letter colon is read as a list
-    # separator and the DLL directory is never found.
-    if command -v cygpath >/dev/null 2>&1; then
-        mod_dir=$(cygpath -u "$mod_dir")
-    fi
-    lib_dir="$mod_dir/lib/win_x86_64"
-    export PATH="$PATH:$lib_dir"
-else
-    lib_dir="$mod_dir/lib/linux_x86_64"
-    export LD_LIBRARY_PATH="$lib_dir:$LD_LIBRARY_PATH"
-fi
-echo "Native library directory: $lib_dir"
+echo "=== 4. Native libraries ==="
+# Engine v26.12.0+ downloads its native libraries into the user cache on first
+# use (or reuses the directory named by ASPOSE_CELLS_LIB_DIR). Nothing to
+# resolve here.
+echo "Native libraries: engine-managed (auto-download on first run)"
 
-echo "=== 5. Run tests ==="
-go test -v ./...
-
-echo "=== 6. Run examples ==="
+echo "=== 5. Run examples ==="
 echo "Running chart example..."
 "$script_dir/run.sh" chart
 
@@ -59,6 +45,9 @@ echo "Running convert example..."
 
 echo "Running edit example..."
 "$script_dir/run.sh" edit
+
+echo "Running features example..."
+"$script_dir/run.sh" features
 
 echo "Running merge-split example..."
 "$script_dir/run.sh" merge-split
@@ -72,4 +61,4 @@ echo "Running transfer example..."
 echo "Running validation-cf example..."
 "$script_dir/run.sh" validation-cf
 
-echo "=== All tests and examples completed ==="
+echo "=== All examples completed ==="

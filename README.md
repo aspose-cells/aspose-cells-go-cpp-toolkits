@@ -1,6 +1,9 @@
-![](https://img.shields.io/badge/aspose.cells%20for%20Go%20via%20C++%20Toolkits-v26.11.0-green?style=for-the-badge&logo=go) ![License](https://img.shields.io/github/license/aspose-cells/aspose-cells-go-cpp-toolkits?style=for-the-badge&logo=rocket&logoColor=white)
+![](https://img.shields.io/badge/aspose.cells%20for%20Go%20via%20C++%20Toolkits-v26.12.0-green?style=for-the-badge&logo=go) ![License](https://img.shields.io/github/license/aspose-cells/aspose-cells-go-cpp-toolkits?style=for-the-badge&logo=rocket&logoColor=white)
+![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-blue?style=for-the-badge&logo=windows&logoColor=white) ![Linux x64](https://img.shields.io/badge/platform-Linux%20x64-blue?style=for-the-badge&logo=linux&logoColor=white) ![Go](https://img.shields.io/badge/go-1.21%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)
 
 # Aspose.Cells for Go via C++ Toolkits
+
+**A Go-idiomatic toolkit for Excel: read, write, edit, convert, merge, and split spreadsheets in Go** — a `DataSource`/`DataSink` API, a fluent editor DSL, typed query reads, and 32 output formats, powered by the Aspose.Cells native engine. Windows x64 and Linux x64, via cgo.
 
 ## Features
 
@@ -18,7 +21,7 @@
 - **Data validation** — Whole-number and decimal ranges, lists, and custom formulas, with input prompts, error alerts, and dropdown controls.
 - **Classified errors** — 37 sentinel errors such as `ErrUnsupportedFormat`, `ErrWorksheetNotFound`, `ErrRangeTooLarge`, and `ErrUnsafeSinkName` work with `errors.Is`, so failures are classified instead of string-matched.
 - **Go-idiomatic design** — Clean APIs, unified error handling, and a `DataSource` / `DataSink` abstraction that covers files, bytes, and streams with one signature.
-- **Safe native lifecycle** — Engine access is serialized through an internal re-entrant lock, and `core.Cleanup()` releases the native library before exit — required by engine v26.11.0.
+- **Safe native lifecycle** — Engine access is serialized through an internal re-entrant lock, and `core.Cleanup()` releases the native library before exit — required by engine v26.10.0.
 
 ## Overview
 
@@ -40,87 +43,127 @@ While the official Go via C++ version of Aspose.Cells is powerful, its API desig
 ### Environments and versions
 
 - Go 1.21 or greater
-- Aspose.Cells for Go via C++ v26.10.0
+- Aspose.Cells for Go via C++ v26.12.0
 
 ## Quick Start
 
-### Create a directory for your project and a main.go file within. Add the following code to your main.go.
+About five minutes on a fresh machine: Go 1.21+, cgo enabled, a C/C++ toolchain, and Windows x64 or Linux x64. No sample files are needed — the program builds its own workbook.
+
+### 1. Create a project and fetch the toolkit
+
+```sh
+mkdir hello && cd hello
+go mod init hello
+go get github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26@v26.12.0
+```
+
+### 2. Write `main.go`
 
 ```go
 package main
 
 import (
-  "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/converter"
-  "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/core"
-  "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/datasource"
-  _ "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/register" // register every output format for extension-based dispatch
-  "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/saveoptions/markdown"
-  "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/saveoptions/pdf"
-  "log"
-  "os"
+	"log"
+	"os"
+
+	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/converter"
+	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/core"
+	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/datasource"
+	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/editor"
+	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/saveoptions/pdf"
 )
 
 func main() {
-  os.Exit(run())
+	os.Exit(run())
 }
 
 func run() int {
-  // From engine v26.11.0 the native library must be released before exit.
-  // os.Exit in main skips defers, so the defer lives here, in a function
-  // that returns to main.
-  defer core.Cleanup()
+	// From engine v26.10.0 the native library must be released before exit.
+	// os.Exit in main skips defers, so the defer lives here, in a function
+	// that returns to main.
+	defer core.Cleanup()
 
-  if err := core.SetLicense(os.Getenv("LicenseFilePath")); err != nil {
-    log.Print(err)
-    return 1
-  }
-  if err := converter.Convert(
-    datasource.FilePathSource("examples/data/BookText.xlsx"),
-    pdf.New(pdf.WithOnePagePerSheet(true)),
-    datasource.FilePathSink("out/output1.pdf")); err != nil {
-    log.Print(err)
-    return 1
-  }
-  if err := converter.Convert(
-    datasource.FilePathSource("examples/data/BookText.xlsx"),
-    markdown.New(markdown.WithClearData(true)),
-    datasource.FilePathSink("out/output1.md")); err != nil {
-    log.Print(err)
-    return 1
-  }
-  return 0
+	// With no license path configured, SetLicense succeeds and the engine
+	// runs in evaluation mode (watermarked output, a 100-load budget).
+	if err := core.SetLicense(os.Getenv("LicenseFilePath")); err != nil {
+		log.Print(err)
+		return 1
+	}
+
+	// Build a workbook in memory: "Hello" in A1, 42 in B2.
+	seed, err := datasource.NewEmptyWorkbook()
+	if err != nil {
+		log.Print(err)
+		return 1
+	}
+	book, err := editor.EditSpreadsheet(seed, editor.InWorksheet(0,
+		editor.SetCellValue(0, 0, "Hello"),
+		editor.SetCellValue(1, 1, 42),
+	))
+	if err != nil {
+		log.Print(err)
+		return 1
+	}
+
+	// Convert it to PDF straight onto disk.
+	if err := converter.Convert(
+		datasource.BytesSource(book),
+		pdf.New(pdf.WithOnePagePerSheet(true)),
+		datasource.FilePathSink("hello.pdf"),
+	); err != nil {
+		log.Print(err)
+		return 1
+	}
+	log.Println("wrote hello.pdf")
+	return 0
 }
-
 ```
 
-> **About the `_ "…/register"` blank import**: it registers every supported output format with the `formats` registry. It is only strictly required when an entry point resolves the format from a file extension or `formats.Get` (for example `converter.ConvertSpreadsheetToFile`, or `manipulator.Merge` with a `formats.Get("xlsx")` option). Passing an option constructor directly — `pdf.New(...)`, `markdown.New(...)` — works without it. Including the blank import is harmless and recommended.
+### 3. Native libraries are fetched automatically on first run
 
-### Initialize project go.mod
+Since Aspose.Cells for Go via C++ v26.12.0 the engine module no longer bundles its native libraries. On the first engine call the binding downloads them into the user cache — `%LocalAppData%\aspose\cells-go\v26.12.0\windows_amd64` on Windows, `~/.cache/aspose/cells-go/v26.12.0/linux_amd64` on Linux — and reuses them on later runs. No `PATH` or `LD_LIBRARY_PATH` setup is needed.
 
-```powershell
-go mod init main
+For offline or mirrored environments, point the engine at pre-installed libraries or a local archive:
+
+- `ASPOSE_CELLS_LIB_DIR` — a directory that already contains the two libraries (`Aspose.Cells.dll` and `Aspose.Cells.CWrapper.dll` on Windows; the two `.so` files on Linux);
+- `ASPOSE_CELLS_CACHE_DIR` — base directory for downloaded libraries (defaults to the user cache);
+- `ASPOSE_CELLS_DOWNLOAD_URL` / `ASPOSE_CELLS_ARCHIVE_SHA256` — alternate download URL and its expected digest.
+
+### 4. Run it
+
+```sh
+go run .
 ```
 
+`hello.pdf` appears in the current directory — a one-page PDF of the workbook you just built. From here:
+
+- swap `pdf.New(...)` for `markdown.New()`, `csv.New()`, `html.New()`, or any other registered format;
+- replace `datasource.BytesSource(book)` with `datasource.FilePathSource("in.xlsx")` to convert an existing file;
+- read data back with `query.ReadRows[T]` and `query.ReadCell` (see [docs/query.md](docs/query.md));
+- run the nine bundled examples with `./examples/run.sh` (Linux/macOS) or `examples\run.ps1` (Windows).
+
+> **About the `_ "…/register"` blank import** (not needed in this snippet): it registers every supported output format with the `formats` registry. It is only required when an entry point resolves the format from a file extension or `formats.Get` (for example, passing `formats.Get("xlsx")` to `manipulator.Merge`). Passing an option constructor directly — `pdf.New(...)`, `markdown.New(...)` — works without it. Including the blank import is harmless and recommended.
+
+## Standalone samples
+
+Six independent scenarios live under `examples/`, each in its own Go module — `cd` into one and `go run .`. Every sample creates whatever input it needs under its own `out/`, so there is no setup:
+
+| Sample | What it shows |
+| --- | --- |
+| [`hello-world/`](examples/hello-world) | Write cells and apply a cell style. |
+| [`report-from-db/`](examples/report-from-db) | Export query results to XLSX with a header row and autofilter (`editor.WriteRows` + `excel` tags). |
+| [`template-fill/`](examples/template-fill) | Load a template workbook, fill its dynamic cells, save under a new name. |
+| [`xlsx-to-pdf/`](examples/xlsx-to-pdf) | Convert a file to PDF: source, format option, sink. |
+| [`chart-demo/`](examples/chart-demo) | Build a table and add a preset-styled chart over it. |
+| [`bulk-export/`](examples/bulk-export) | Write 50,000 rows straight to disk and time it. |
+
+```sh
+cd examples/hello-world && go run .
 ```
-module github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26
 
-go 1.21
+Each sample's `go.mod` carries a `replace` pointing at this checkout, so the samples run against the repository sources. Once v26.12.0 is published, delete the replace line and run `go mod tidy` to depend on the released module.
 
-require github.com/aspose-cells/aspose-cells-go-cpp/v26 v26.10.0
-
-```
-
-### Fetch the dependencies for your project.
-
-```powershell
-go mod tidy
-```
-
-### Set your PATH to point to the shared libraries in Aspose.Cells for Go via C++ in your current command shell.
-
-```powershell
-$env:Path = $env:Path+ ";${env:GOPATH}\github.com\aspose-cells\aspose-cells-go-cpp\v26@v26.10.0\lib\win_x86_64\"
-```
+The nine module-internal examples used by CI — `chart`, `chart-export`, `convert`, `edit`, `features`, `merge-split`, `query`, `transfer`, `validation-cf` — run through `./examples/run.sh` and are golden-verified by `tools/verify_examples`. See [examples/README.md](examples/README.md) for the full catalogue of both families.
 
 ## Continuous integration
 
@@ -133,8 +176,9 @@ Both pipelines run `gofmt`, `go vet`, `go build`, and a compile-only test pass
 on every change. The engine test suite and the race detector run when a license
 is supplied as a base64-encoded secret named `ASPOSE_LICENSE_B64`; without it
 those steps are skipped with a notice, so forks and public merge requests still
-get the full static/compile gate. The native libraries are resolved from the Go
-module cache automatically.
+get the full static/compile gate. The engine downloads its native libraries into
+its user cache on first use (`ASPOSE_CELLS_LIB_DIR` can point at a pre-installed
+copy instead).
 
 See [docs/ci.md](docs/ci.md) for secret setup, local equivalents, and the
 coverage floor.
@@ -168,7 +212,7 @@ around the engine calls.
   (`saveoptions.WorkbookApplier`), instead of serializing it to bytes and
   reloading a second workbook just to save it. A third-party `SaveOption` that
   only implements `Apply` still works through the old path.
-- Call `core.Cleanup()` once before the process exits. Engine v26.11.0 must be
+- Call `core.Cleanup()` once before the process exits. Engine v26.10.0 must be
   released explicitly; skipping it crashes the process after the last test or
   request has already completed.
 
@@ -196,7 +240,7 @@ err = converter.Convert(datasource.BytesSource(encrypted),
 
 ## Migrating from v26.8.0
 
-The conversion, merge/split, and transfer entry points were consolidated onto sink-based composites. The older entry points are kept as deprecated thin wrappers, so existing code still compiles; new code should prefer the composites.
+The conversion, merge/split, and transfer entry points were consolidated onto sink-based composites. The older entry points were kept as deprecated thin wrappers through v26.11.0 and were **removed in v26.12.0**; code still calling them must migrate to the composites as follows.
 
 | Old entry point                                             | New entry point                                                                                    |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -210,19 +254,19 @@ The conversion, merge/split, and transfer entry points were consolidated onto si
 
 The three byte-returning `transfer` exports (`ExportWorksheetToJson`, `ExportRangeToJson`, `ExportSpreadsheetToXml`) were replaced by sink-based versions; use `&datasource.BytesSink{}` for bytes.
 
-> **Note on evaluation mode**: when a workbook is loaded the engine occasionally corrupts a worksheet's name (observed ~2% of loads; any sheet, not just the default first sheet — and it is not present in the saved bytes, so the same file can load clean once and corrupt later). `query` and `transfer` therefore target the first worksheet **by index** by default, and `WithSheetIndex` is the recommended way to pick a sheet — index-based lookups never read a name, so they are immune to the corruption. By-name lookups (`WithSheet`) may fail with `ErrWorksheetNotFound`, and per-sheet operations such as `manipulator.Split` can emit a garbage-named output. For name-based code that cannot tolerate the occasional spurious miss, retry the whole operation on freshly loaded input — each retry re-reads the source and reloads the workbook, and the corruption is load-time only, so a fresh load usually comes back clean. The same corruption can also hit a **cell value**: on a tiny workbook where only a couple of cells are non-empty, a read-back can be garbage far more often than the load-time rate above (measured ~1 in 3 loads), so demos that seed a few cells in memory and read them back should retry the read too.
+> **Note on load-time read corruption**: the native engine's load path occasionally returns corrupted strings — a worksheet name on roughly 2% of loads (any sheet, not just the default first sheet), and, on a tiny workbook where only a couple of cells are non-empty, a cell value far more often (measured ~1 in 3 read-backs). This is an engine-level defect reproduced under a **valid license** as well as in evaluation mode; it is not an evaluation limitation. The corruption is load-time and random: the same file usually loads clean on retry. Two practical consequences: index-based targeting (`WithSheetIndex`, the default in `query` and `transfer`) is immune for sheet lookup because it never reads a name — by-name lookups (`WithSheet`) can fail with `ErrWorksheetNotFound`, and per-sheet operations such as `manipulator.Split` can emit a garbage-named output; and a corrupted in-memory state **can be written into saved output** — the file on disk is never retroactively changed, but a save persists whatever the load produced. For name-based code or read-back demos that cannot tolerate the occasional spurious miss, retry the whole operation on freshly loaded input; `tools/verify_examples` implements exactly this strategy (read until two consecutive results agree, and re-run an example whose output shows corruption markers).
 
-## Deprecation schedule
+## Removed in v26.12.0
 
-The entry points below are legacy thin wrappers kept so existing code keeps compiling through the v26 line. They are scheduled for **removal in v27.0.0**, the next major version. New code must use the sink-based composites listed in [Migrating from v26.8.0](#migrating-from-v2680).
+The entry points below were legacy thin wrappers kept so existing code kept compiling through v26.11.0. They were **removed in v26.12.0**, ahead of the previously announced v27.0.0 schedule. Use the sink-based composites listed in [Migrating from v26.8.0](#migrating-from-v2680); the per-package docs under `docs/` carry the full mapping tables.
 
-| Package       | Deprecated entry points (removed in v27.0.0)                                                                                                                                                                                            |
+| Package       | Entry points removed in v26.12.0                                                                                                                                                                                            |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `converter`   | `ConvertSpreadsheet`, `ConvertToWriter`, `ConvertSpreadsheetToFile`                                                                                                                                                                     |
 | `manipulator` | `MergeSpreadsheets`, `MergeSpreadsheetsToWriter`, `MergeSpreadsheetsToFile`, `SplitSpreadsheet`, `SplitSpreadsheetToZipWriter`, `SplitSpreadsheetToFolder`                                                                              |
 | `transfer`    | `ExportWorksheetToJsonFile`, `ExportRangeToJsonFile`, `ExportSpreadsheetToXmlFile`, `ImportCSVDataIntoSpreadsheet`, `ImportCSVFile`, `ImportJsonDataIntoSpreadsheet`, `ImportJsonFile`, `ImportXMLDataIntoSpreadsheet`, `ImportXMLFile` |
 
-Every deprecated function carries a `// Deprecated:` doc comment pointing to its replacement. If you still call any of these, migrate before upgrading to v27.
+If your code still calls any of these, migrate before upgrading to v26.12.0.
 
 ## Supported Formats
 

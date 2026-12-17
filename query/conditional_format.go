@@ -167,11 +167,13 @@ func readConditionalFormattingInfo(collection *asposecells.FormatConditionCollec
 	}
 	info.Areas = make([]string, 0, rangeCount)
 	for i := int32(0); i < rangeCount; i++ {
-		area, err := collection.GetCellArea(i)
+		// The engine hands back a fresh CellArea per call; disarm its
+		// finalizer so it cannot enter the engine from the GC goroutine.
+		area, err := engine.Derive(collection.GetCellArea(i))
 		if err != nil {
 			return ConditionalFormattingInfo{}, err
 		}
-		s, err := area.ToString()
+		s, err := cells.CellAreaA1(area)
 		if err != nil {
 			return ConditionalFormattingInfo{}, err
 		}

@@ -8,13 +8,11 @@ package manipulator
 
 import (
 	"fmt"
+
 	engine "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/internal/aspose/engine"
-	"io"
-	"path/filepath"
 
 	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/datasource"
 	toolkiterrors "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/errors"
-	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/formats"
 	cells "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/internal/aspose/cells"
 	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/saveoptions"
 )
@@ -87,45 +85,4 @@ func Merge(sources []datasource.DataSource, opt saveoptions.SaveOption, sink dat
 		return err
 	}
 	return sink.Write("", outData)
-}
-
-// MergeSpreadsheets merges multiple spreadsheets into a file with the specified
-// output format and returns the resulting binary data.
-//
-// Deprecated: use Merge with a datasource.BytesSink instead.
-func MergeSpreadsheets(sources []datasource.DataSource, opt saveoptions.SaveOption) ([]byte, error) {
-	var out datasource.BytesSink
-	if err := Merge(sources, opt, &out); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
-}
-
-// MergeSpreadsheetsToWriter merges multiple spreadsheets into a writer with the
-// specified output format.
-//
-// Deprecated: use Merge with a datasource.WriterSink instead.
-func MergeSpreadsheetsToWriter(sources []datasource.DataSource, w io.Writer, opt saveoptions.SaveOption) error {
-	return Merge(sources, opt, datasource.NewWriterSink(w))
-}
-
-// MergeSpreadsheetsToFile merges multiple spreadsheet files into a single
-// output file. The output format is inferred from the output file's extension.
-//
-// Deprecated: use Merge with datasource.FilePathSource inputs and a
-// datasource.FilePathSink instead.
-func MergeSpreadsheetsToFile(inputPaths []string, outputPath string) error {
-	ext := filepath.Ext(outputPath)
-	if len(ext) <= 1 {
-		return fmt.Errorf("invalid output path %q: missing file extension: %w", outputPath, toolkiterrors.ErrInvalidOutputPath)
-	}
-	opt := formats.Get(ext[1:])
-	if opt == nil {
-		return fmt.Errorf("unsupported output format %q: %w", ext[1:], toolkiterrors.ErrUnsupportedFormat)
-	}
-	sources := make([]datasource.DataSource, 0, len(inputPaths))
-	for _, p := range inputPaths {
-		sources = append(sources, datasource.FilePathSource(p))
-	}
-	return Merge(sources, opt, datasource.FilePathSink(outputPath))
 }

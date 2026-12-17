@@ -24,17 +24,18 @@ case "${1:-all}" in
     run chart-export
     run convert
     run edit
+    run features
     run merge-split
     run query
     run transfer
     run validation-cf
     ;;
-  chart | chart-export | convert | edit | merge-split | query | transfer | validation-cf)
+  chart | chart-export | convert | edit | features | merge-split | query | transfer | validation-cf)
     run "$1"
     ;;
   *)
     echo "unknown example: $1" >&2
-    echo "usage: $0 [all|chart|chart-export|convert|edit|merge-split|query|transfer|validation-cf]" >&2
+    echo "usage: $0 [all|chart|chart-export|convert|edit|features|merge-split|query|transfer|validation-cf]" >&2
     exit 1
     ;;
 esac

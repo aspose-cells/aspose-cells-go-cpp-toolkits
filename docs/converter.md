@@ -47,37 +47,15 @@ if err != nil {
 os.WriteFile("out/output2.pdf", out.Bytes(), 0644)
 ```
 
-## Deprecated functions
+## Removed legacy entry points (v26.12.0)
 
-The following entry points predate the sink-based `Convert` and are kept as thin wrappers for backward compatibility. New code should call `Convert` with the appropriate sink.
+The pre-sink entry points — `ConvertSpreadsheet`, `ConvertToWriter`, and `ConvertSpreadsheetToFile` — were deprecated during the v26 sink migration and have been removed. Migrate by choosing the sink that matches the old return shape:
 
-### ConvertSpreadsheet
-
-```go
-// Deprecated: use Convert with a datasource.BytesSink instead.
-func ConvertSpreadsheet(source datasource.DataSource, opt saveoptions.SaveOption) ([]byte, error)
-```
-
-Returns the converted content as a byte slice.
-
-### ConvertToWriter
-
-```go
-// Deprecated: use Convert with datasource.NewWriterSink instead.
-func ConvertToWriter(source datasource.DataSource, w io.Writer, opt saveoptions.SaveOption) error
-```
-
-Writes the converted content directly to `w`.
-
-### ConvertSpreadsheetToFile
-
-```go
-// Deprecated: use Convert with a datasource.FilePathSource and
-// datasource.FilePathSink instead.
-func ConvertSpreadsheetToFile(inputPath string, outputPath string) error
-```
-
-Converts a spreadsheet file from `inputPath` to `outputPath`, inferring the output format from the file extension.
+| Removed function | Replacement |
+|------------------|-------------|
+| `ConvertSpreadsheet(source, opt)` | `Convert(source, opt, &datasource.BytesSink{})`, then `sink.Bytes()` |
+| `ConvertToWriter(source, w, opt)` | `Convert(source, opt, datasource.NewWriterSink(w))` |
+| `ConvertSpreadsheetToFile(in, out)` | `Convert(datasource.FilePathSource(in), opt, datasource.FilePathSink(out))` with `opt := formats.Get(strings.TrimPrefix(filepath.Ext(out), "."))`; check the `nil` opt yourself — the removed wrapper reported a missing extension as `ErrInvalidOutputPath` and an unregistered one as `ErrUnsupportedFormat` |
 
 ## Chart Export
 

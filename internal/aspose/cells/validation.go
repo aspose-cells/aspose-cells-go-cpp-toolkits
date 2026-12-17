@@ -109,6 +109,9 @@ func AddValidation(ws *asposecells.Worksheet, areaStr string) (*asposecells.Vali
 	if err != nil {
 		return nil, err
 	}
+	// The validation collection copies the area; free the caller-created
+	// object under the engine lock instead of leaving it to a finalizer.
+	defer asposecells.DeleteCellArea(cellArea)
 	idx, err := validations.Add(cellArea)
 	if err != nil {
 		return nil, err

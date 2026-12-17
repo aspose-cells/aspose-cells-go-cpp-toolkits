@@ -10,13 +10,11 @@ package converter
 
 import (
 	"fmt"
+
 	engine "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/internal/aspose/engine"
-	"io"
-	"path/filepath"
 
 	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/datasource"
 	toolkiterrors "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/errors"
-	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/formats"
 	cells "github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/internal/aspose/cells"
 	"github.com/aspose-cells/aspose-cells-go-cpp-toolkits/v26/saveoptions"
 	asposecells "github.com/aspose-cells/aspose-cells-go-cpp/v26"
@@ -122,56 +120,4 @@ func Convert(source datasource.DataSource, opt saveoptions.SaveOption, sink data
 		return fmt.Errorf("write %s output: %w", opt.GetFormat(), err)
 	}
 	return nil
-}
-
-// ConvertSpreadsheet converts a spreadsheet from the given data source into the
-// specified output format and returns the resulting binary data.
-//
-// Deprecated: use Convert with a datasource.BytesSink instead:
-//
-//	var out datasource.BytesSink
-//	if err := Convert(source, opt, &out); err != nil {
-//		return nil, err
-//	}
-//	bytes_data := out.Bytes()
-func ConvertSpreadsheet(source datasource.DataSource, opt saveoptions.SaveOption) ([]byte, error) {
-	var out datasource.BytesSink
-	if err := Convert(source, opt, &out); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
-}
-
-// ConvertToWriter converts a spreadsheet from the given data source into the
-// specified output format and writes the result directly to the provided
-// io.Writer.
-//
-// Deprecated: use Convert with a datasource.WriterSink instead:
-//
-//	err := Convert(source, opt, datasource.NewWriterSink(w))
-func ConvertToWriter(source datasource.DataSource, w io.Writer, opt saveoptions.SaveOption) error {
-	return Convert(source, opt, datasource.NewWriterSink(w))
-}
-
-// ConvertSpreadsheetToFile converts a spreadsheet file from the input path to
-// an output file at the specified output path. The output format is inferred
-// automatically from the file extension of outputPath.
-//
-// Deprecated: use Convert with a datasource.FilePathSource and
-// datasource.FilePathSink instead:
-//
-//	opt := formats.Get(filepath.Ext(outputPath)[1:])
-//	err := Convert(datasource.FilePathSource(inputPath), opt,
-//		datasource.FilePathSink(outputPath))
-func ConvertSpreadsheetToFile(inputPath string, outputPath string) error {
-	source := datasource.FilePathSource(inputPath)
-	ext := filepath.Ext(outputPath)
-	if len(ext) <= 1 {
-		return fmt.Errorf("invalid output path %q: missing file extension: %w", outputPath, toolkiterrors.ErrInvalidOutputPath)
-	}
-	opt := formats.Get(ext[1:])
-	if opt == nil {
-		return fmt.Errorf("unsupported output format %q: %w", ext[1:], toolkiterrors.ErrUnsupportedFormat)
-	}
-	return Convert(source, opt, datasource.FilePathSink(outputPath))
 }

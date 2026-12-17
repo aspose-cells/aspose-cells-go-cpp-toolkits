@@ -188,11 +188,11 @@ func WithSeparator(s string) Option
 
 Sets the field separator used by `ImportCSV`. Defaults to ",". Only applicable to `ImportCSV`.
 
-## Deprecated functions
+## Removed legacy entry points (v26.12.0)
 
-The following entry points predate the sink-based composites and are kept as thin wrappers for backward compatibility. New code should call the sink-based functions with the appropriate sink.
+The following entry points predate the sink-based composites. They were deprecated during the v26 sink migration and have been removed; call the sink-based functions with the appropriate source/sink instead.
 
-| Old function | New function |
+| Removed function | Replacement |
 |--------------|--------------|
 | `ExportWorksheetToJsonFile` | `ExportWorksheetToJson` with `FilePathSource`/`FilePathSink` |
 | `ExportRangeToJsonFile` | `ExportRangeToJson` with `FilePathSource`/`FilePathSink` |

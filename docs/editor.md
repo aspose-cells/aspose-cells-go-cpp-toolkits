@@ -1264,3 +1264,91 @@ editor.AddConditionalFormatting("Sheet1", "C1:C10",
     editor.WithIconSet(editor.IconSetArrows3),
 )
 ```
+
+## Hyperlinks
+
+### AddHyperlink
+
+```go
+func AddHyperlink(row, column int, address string, opts ...HyperlinkOption) WorksheetAction
+```
+
+Adds a hyperlink to `address` — a URL, a `mailto:`, or an internal reference such as `'Sheet2'!A1` — anchored at the zero-based cell (row, column) and covering that one cell by default.
+
+```go
+func WithLinkSpan(rows, cols int) HyperlinkOption // cover a rows x cols rectangle starting at the anchor
+func WithLinkText(text string) HyperlinkOption    // display text; the default shows the address
+func WithScreenTip(tip string) HyperlinkOption    // hover tooltip
+```
+
+```go
+editor.InWorksheet(0,
+    editor.AddHyperlink(1, 1, "https://example.com",
+        editor.WithLinkText("Example"),
+        editor.WithScreenTip("documentation"),
+        editor.WithLinkSpan(1, 2)),
+)
+```
+
+Errors: an empty address is `ErrInvalidValue`; a span smaller than 1x1 is `ErrInvalidCount`; an anchor or span reaching off the grid is `ErrInvalidRange`.
+
+## AutoFilter
+
+### SetAutoFilter
+
+```go
+func SetAutoFilter(area string, opts ...AutoFilterOption) WorksheetAction
+```
+
+Applies the worksheet's autofilter over an A1-style area — header row plus data, e.g. `"A1:C10"` — and refreshes it, so row visibility reflects the filter immediately.
+
+```go
+func WithFilterCriteria(field int, criteria string) AutoFilterOption
+```
+
+`WithFilterCriteria` adds a column criterion: `field` is the zero-based column offset inside the filter range, and `criteria` is the engine's filter string — a plain value (`"Smith"`) matches equal cells, operator forms (`">100"`, `"<>0"`) compare. Criteria apply in the order given.
+
+```go
+editor.InWorksheet(0,
+    editor.SetAutoFilter("A1:C10", editor.WithFilterCriteria(1, ">100")),
+)
+```
+
+### RemoveAutoFilter
+
+```go
+func RemoveAutoFilter() WorksheetAction
+```
+
+Removes the worksheet's autofilter and restores every row it hid.
+
+Errors: a malformed area is `ErrInvalidCellRef` / `ErrInvalidRange`; a negative field index is `ErrInvalidValue`.
+
+## Pivot Tables
+
+### AddPivotTable
+
+```go
+func AddPivotTable(sourceData, destCell, tableName string, opts ...PivotOption) WorksheetAction
+```
+
+Builds a pivot table named `tableName` on the target worksheet, anchored at `destCell` (an Excel reference such as `"E1"`) and fed by `sourceData` — an A1-style area that may be sheet-qualified (`"Data!A1:C10"`). An unqualified area is resolved against the worksheet the action runs on. Fields are placed from the options and the table is calculated before the action returns.
+
+```go
+func WithPivotRowFields(names ...string) PivotOption
+func WithPivotColumnFields(names ...string) PivotOption
+func WithPivotPageFields(names ...string) PivotOption
+func WithPivotDataField(name, function string) PivotOption
+```
+
+`function` is a consolidation-function name — `sum`, `count`, `average`, `max`, `min`, `product`, `countnums`, `stddev`, `stddevp`, `var`, `varp`, `distinctcount` — matched case- and punctuation-insensitively; the empty string leaves the engine default.
+
+```go
+editor.InWorksheet(0, editor.AddPivotTable("A1:C10", "E1", "SalesPivot",
+    editor.WithPivotRowFields("Region"),
+    editor.WithPivotColumnFields("Quarter"),
+    editor.WithPivotDataField("Amount", "sum"),
+))
+```
+
+Errors: an empty table or field name is `ErrInvalidValue`; an unknown function name is `ErrInvalidEnumValue` (rejected before the engine is touched); a malformed area or destination is `ErrInvalidCellRef` / `ErrInvalidRange`.

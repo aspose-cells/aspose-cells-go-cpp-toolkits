@@ -216,8 +216,8 @@ func readValidationInfo(v *asposecells.Validation, index int) (ValidationInfo, e
 		return ValidationInfo{}, err
 	}
 	info.Areas = make([]string, 0, len(areas))
-	for _, area := range areas {
-		s, err := area.ToString()
+	for i := range areas {
+		s, err := cells.CellAreaA1(&areas[i])
 		if err != nil {
 			return ValidationInfo{}, err
 		}

@@ -1,4 +1,4 @@
-# run_all.ps1 - Build, vet, format-check, test, and run all examples
+# run_all.ps1 - Build, vet, format-check, and run all examples
 
 $ErrorActionPreference = "Stop"
 
@@ -10,9 +10,11 @@ Set-Location (Join-Path $scriptDir "..")
 
 Write-Host "=== 1. Build project ===" -ForegroundColor Cyan
 go build ./...
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "=== 2. Vet code ===" -ForegroundColor Cyan
 go vet ./...
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "=== 3. Format check ===" -ForegroundColor Cyan
 # Check only packages in this module; ignored/generated trees such as
@@ -31,16 +33,13 @@ if ($unformatted) {
 }
 Write-Host "Format check passed" -ForegroundColor Green
 
-Write-Host "=== 4. Resolve native library directory ===" -ForegroundColor Cyan
-$modDir = (go list -m -f '{{.Dir}}' github.com/aspose-cells/aspose-cells-go-cpp/v26)
-$libDir = Join-Path $modDir "lib\win_x86_64"
-$env:PATH = "$env:PATH;$libDir"
-Write-Host "Native library directory: $libDir" -ForegroundColor Green
+Write-Host "=== 4. Native libraries ===" -ForegroundColor Cyan
+# Engine v26.12.0+ downloads its native libraries into the user cache on first
+# use (or reuses the directory named by ASPOSE_CELLS_LIB_DIR). Nothing to
+# resolve here.
+Write-Host "Native libraries: engine-managed (auto-download on first run)" -ForegroundColor Green
 
-Write-Host "=== 5. Run tests ===" -ForegroundColor Cyan
-go test -v ./...
-
-Write-Host "=== 6. Run examples ===" -ForegroundColor Cyan
+Write-Host "=== 5. Run examples ===" -ForegroundColor Cyan
 Write-Host "Running chart example..." -ForegroundColor Yellow
 & (Join-Path $scriptDir "run.ps1") chart
 
@@ -52,6 +51,9 @@ Write-Host "Running convert example..." -ForegroundColor Yellow
 
 Write-Host "Running edit example..." -ForegroundColor Yellow
 & (Join-Path $scriptDir "run.ps1") edit
+
+Write-Host "Running features example..." -ForegroundColor Yellow
+& (Join-Path $scriptDir "run.ps1") features
 
 Write-Host "Running merge-split example..." -ForegroundColor Yellow
 & (Join-Path $scriptDir "run.ps1") merge-split
@@ -65,5 +67,5 @@ Write-Host "Running transfer example..." -ForegroundColor Yellow
 Write-Host "Running validation-cf example..." -ForegroundColor Yellow
 & (Join-Path $scriptDir "run.ps1") validation-cf
 
-Write-Host "=== All tests and examples completed ===" -ForegroundColor Green
+Write-Host "=== All examples completed ===" -ForegroundColor Green
 Set-Location $originalLocation

@@ -74,6 +74,14 @@ func (c *Config) saveWorkbook(workbook *asposecells.Workbook) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	// exportArea is freed after the options object on return (defer order):
+	// the setter stores the native pointer, so the area must outlive the save.
+	var exportArea *asposecells.CellArea
+	defer func() {
+		if exportArea != nil {
+			asposecells.DeleteCellArea(exportArea)
+		}
+	}()
 	defer asposecells.DeleteJsonSaveOptions(opts)
 	if c.exportStylePool != nil {
 		if err := opts.SetExportStylePool(*c.exportStylePool); err != nil {
@@ -115,14 +123,15 @@ func (c *Config) saveWorkbook(workbook *asposecells.Workbook) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		// The binding gives CellArea a finalizer, so this one joins the save
-		// options object above in being released by the garbage collector rather
-		// than freed here. The setter passes the native pointer through, so an
-		// explicit DeleteCellArea here could free an area opts still refers to;
-		// the finalizer is the safe owner.
+		// The setter passes the native pointer through, so the area is kept
+		// until the save returns and freed deterministically in the deferred
+		// cleanup above (registered before the options' own cleanup, so it runs
+		// after it) rather than left to a GC finalizer.
 		if err := opts.SetExportArea(cellArea); err != nil {
+			asposecells.DeleteCellArea(cellArea)
 			return nil, err
 		}
+		exportArea = cellArea
 	}
 	if c.hasHeaderRow != nil {
 		if err := opts.SetHasHeaderRow(*c.hasHeaderRow); err != nil {

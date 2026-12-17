@@ -104,6 +104,9 @@ func AddConditionalFormatting(ws *asposecells.Worksheet, areaStr string) (*aspos
 	if err != nil {
 		return nil, err
 	}
+	// The collection copies the area; free the caller-created object under the
+	// engine lock instead of leaving it to a finalizer.
+	defer asposecells.DeleteCellArea(cellArea)
 	_, err = collection.AddArea(cellArea)
 	if err != nil {
 		return nil, err

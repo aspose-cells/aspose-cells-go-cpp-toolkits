@@ -121,9 +121,6 @@ jobs:
           [IO.File]::WriteAllBytes($lic, [Convert]::FromBase64String($env:ASPOSE_LICENSE_B64))
           "LicenseFilePath=$lic" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-      - name: Compile every test binary
-        run: go test ./... -run '^$' -count=1
-
       - name: Notice when unlicensed
         if: env.ASPOSE_LICENSE_B64 == ''
         run: echo "::notice::ASPOSE_LICENSE_B64 is not set; engine tests and coverage are skipped. Static and compile gates passed."

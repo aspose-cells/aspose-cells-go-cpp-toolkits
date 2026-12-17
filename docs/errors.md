@@ -20,14 +20,15 @@ Returned when a nil `saveoptions.SaveOption` is passed to a conversion or merge 
 var ErrUnsupportedFormat = errors.New("unsupported output format")
 ```
 
-Returned when no output format is registered for the requested file extension. The offending extension is included in the wrapped message.
+Returned when a requested output format is not supported: a workbook's file format has no mapped save format, or a chart export names an unknown `ChartExportFormat`. The offending name is included in the wrapped message.
 
 Example:
 
 ```go
-_, err := converter.ConvertSpreadsheetToFile("in.xlsx", "out.xyz")
+_, err := converter.ExportChartToBytes(datasource.BytesSource(data), 0, 0,
+    &converter.ChartExportOptions{Format: "emf"})
 if errors.Is(err, toolkiterrors.ErrUnsupportedFormat) {
-    // fall back to a different extension
+    // fall back to png/jpeg/svg/pdf
 }
 ```
 
@@ -329,18 +330,34 @@ if errors.Is(err, toolkiterrors.ErrInvalidEnumValue) {
 }
 ```
 
+### ErrHyperlinkNotFound
+
+```go
+var ErrHyperlinkNotFound = errors.New("hyperlink not found")
+```
+
+Returned when `query.ReadCellHyperlink` names a cell that carries no hyperlink — no hyperlink's anchor area covers it — or when the worksheet exposes no usable hyperlink collection. `query.ReadHyperlinks` never returns it: a sheet without hyperlinks yields an empty slice and a nil error.
+
+```go
+link, err := query.ReadCellHyperlink(src, "B2")
+if errors.Is(err, toolkiterrors.ErrHyperlinkNotFound) {
+    // the cell is not linked; not a failure of the read itself
+}
+```
+
 ## Error classification examples
 
 ### Distinguishing failure types
 
 ```go
-_, err := converter.ConvertSpreadsheetToFile("in.xlsx", "out.xyz")
-if errors.Is(err, toolkiterrors.ErrUnsupportedFormat) {
-    // unsupported output format
-} else if errors.Is(err, fs.ErrNotExist) {
-    // input file is missing
+err := converter.Convert(datasource.FilePathSource("in.xlsx"), opt,
+    datasource.FilePathSink("out.pdf"))
+if errors.Is(err, fs.ErrNotExist) {
+    // input file is missing (os errors propagate unchanged)
+} else if errors.Is(err, toolkiterrors.ErrDataSinkNil) {
+    // a nil sink reached the entry point
 } else if err != nil {
-    // other error
+    // conversion or write failure
 }
 ```
 

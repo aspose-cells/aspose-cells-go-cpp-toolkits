@@ -627,3 +627,72 @@ func TxtValueQuoteType(name string) (asposecells.TxtValueQuoteType, error) {
 	}
 	return 0, fmt.Errorf("%w: unknown txtValueQuoteType %q", toolkiterrors.ErrInvalidEnumValue, name)
 }
+
+// consolidationFunctionNames maps a normalized name to the engine's
+// ConsolidationFunction — the aggregation a pivot data field applies.
+var consolidationFunctionNames = map[string]asposecells.ConsolidationFunction{
+	"sum":           asposecells.ConsolidationFunction_Sum,
+	"count":         asposecells.ConsolidationFunction_Count,
+	"average":       asposecells.ConsolidationFunction_Average,
+	"max":           asposecells.ConsolidationFunction_Max,
+	"min":           asposecells.ConsolidationFunction_Min,
+	"product":       asposecells.ConsolidationFunction_Product,
+	"countnums":     asposecells.ConsolidationFunction_CountNums,
+	"stddev":        asposecells.ConsolidationFunction_StdDev,
+	"stddevp":       asposecells.ConsolidationFunction_StdDevp,
+	"var":           asposecells.ConsolidationFunction_Var,
+	"varp":          asposecells.ConsolidationFunction_Varp,
+	"distinctcount": asposecells.ConsolidationFunction_DistinctCount,
+}
+
+// ConsolidationFunction resolves a ConsolidationFunction name to the engine
+// enum. An unknown name is ErrInvalidEnumValue.
+func ConsolidationFunction(name string) (asposecells.ConsolidationFunction, error) {
+	if v, ok := consolidationFunctionNames[Normalize(name)]; ok {
+		return v, nil
+	}
+	return 0, fmt.Errorf("%w: unknown consolidationFunction %q", toolkiterrors.ErrInvalidEnumValue, name)
+}
+
+// msoDrawingTypeNames maps the engine's MsoDrawingType members to stable
+// display names. It runs in the reverse direction of the resolver tables above:
+// a reader reports the shape kind it found, so an unmapped member renders as a
+// numbered placeholder rather than failing the read.
+var msoDrawingTypeNames = map[asposecells.MsoDrawingType]string{
+	asposecells.MsoDrawingType_Group:        "Group",
+	asposecells.MsoDrawingType_Line:         "Line",
+	asposecells.MsoDrawingType_Rectangle:    "Rectangle",
+	asposecells.MsoDrawingType_Oval:         "Oval",
+	asposecells.MsoDrawingType_Arc:          "Arc",
+	asposecells.MsoDrawingType_Chart:        "Chart",
+	asposecells.MsoDrawingType_TextBox:      "TextBox",
+	asposecells.MsoDrawingType_Button:       "Button",
+	asposecells.MsoDrawingType_Picture:      "Picture",
+	asposecells.MsoDrawingType_Polygon:      "Polygon",
+	asposecells.MsoDrawingType_CheckBox:     "CheckBox",
+	asposecells.MsoDrawingType_RadioButton:  "RadioButton",
+	asposecells.MsoDrawingType_Label:        "Label",
+	asposecells.MsoDrawingType_Dialog_Box:   "DialogBox",
+	asposecells.MsoDrawingType_Spinner:      "Spinner",
+	asposecells.MsoDrawingType_ScrollBar:    "ScrollBar",
+	asposecells.MsoDrawingType_ListBox:      "ListBox",
+	asposecells.MsoDrawingType_GroupBox:     "GroupBox",
+	asposecells.MsoDrawingType_ComboBox:     "ComboBox",
+	asposecells.MsoDrawingType_OleObject:    "OleObject",
+	asposecells.MsoDrawingType_Comment:      "Comment",
+	asposecells.MsoDrawingType_Unknown:      "Unknown",
+	asposecells.MsoDrawingType_CellsDrawing: "CellsDrawing",
+	asposecells.MsoDrawingType_Slicer:       "Slicer",
+	asposecells.MsoDrawingType_WebExtension: "WebExtension",
+	asposecells.MsoDrawingType_SmartArt:     "SmartArt",
+}
+
+// MsoDrawingTypeName renders an engine MsoDrawingType as a stable display name.
+// An unmapped member renders as "MsoDrawingType(<n>)" so a reader never fails
+// on a shape kind this toolkit version does not know yet.
+func MsoDrawingTypeName(t asposecells.MsoDrawingType) string {
+	if name, ok := msoDrawingTypeNames[t]; ok {
+		return name
+	}
+	return fmt.Sprintf("MsoDrawingType(%d)", int32(t))
+}

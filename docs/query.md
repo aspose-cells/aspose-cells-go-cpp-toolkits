@@ -563,3 +563,91 @@ for _, cf := range formattings {
     }
 }
 ```
+
+## Hyperlinks
+
+### ReadCellHyperlink
+
+```go
+func ReadCellHyperlink(source datasource.DataSource, ref string, opts ...Option) (Hyperlink, error)
+```
+
+Returns the hyperlink whose anchor area covers the cell identified by its Excel reference (e.g. `"B2"`). When no hyperlink covers the cell, the error wraps `ErrHyperlinkNotFound`.
+
+### ReadHyperlinks
+
+```go
+func ReadHyperlinks(source datasource.DataSource, opts ...Option) ([]Hyperlink, error)
+```
+
+Returns every hyperlink on the selected worksheet, in the engine's collection order. A sheet without hyperlinks yields an empty slice and a nil error.
+
+`Hyperlink` holds plain Go values: `Address`, `TextToDisplay`, `ScreenTip`, and the anchor `Row`, `Column`, `RowCount`, `ColumnCount` (zero-based).
+
+```go
+link, err := query.ReadCellHyperlink(datasource.FilePathSource("data.xlsx"), "B2")
+if err != nil {
+    log.Fatal(err)
+}
+fmt.Println(link.Address, link.TextToDisplay)
+```
+
+## AutoFilter
+
+### ReadAutoFilter
+
+```go
+func ReadAutoFilter(source datasource.DataSource, opts ...Option) (AutoFilterState, error)
+```
+
+Reports the selected worksheet's autofilter state: `Enabled`, the A1-style `Range` (empty when disabled), and `ShowFilterButton`. A worksheet without a filter reports `Enabled=false` rather than an error.
+
+```go
+state, err := query.ReadAutoFilter(datasource.FilePathSource("data.xlsx"), query.WithSheetIndex(0))
+if err != nil {
+    log.Fatal(err)
+}
+if state.Enabled {
+    fmt.Println("filter range:", state.Range)
+}
+```
+
+## Pivot Tables
+
+### ReadPivotTables
+
+```go
+func ReadPivotTables(source datasource.DataSource, opts ...Option) ([]PivotTableInfo, error)
+```
+
+Returns every pivot table on the selected worksheet. Each `PivotTableInfo` holds the table's `Name`, its anchor (`Row`, `Column`, zero-based; `-1` when the table has no range yet), and the source field names placed in each area: `RowFields`, `ColumnFields`, `PageFields`, `DataFields`. A sheet without pivot tables yields an empty slice and a nil error.
+
+```go
+tables, err := query.ReadPivotTables(datasource.FilePathSource("report.xlsx"), query.WithSheetIndex(0))
+if err != nil {
+    log.Fatal(err)
+}
+for _, pt := range tables {
+    fmt.Printf("%s @ (%d,%d): rows=%v data=%v\n", pt.Name, pt.Row, pt.Column, pt.RowFields, pt.DataFields)
+}
+```
+
+## Shapes
+
+### ReadShapes
+
+```go
+func ReadShapes(source datasource.DataSource, opts ...Option) ([]ShapeInfo, error)
+```
+
+Snapshots every drawing object on the selected worksheet — pictures, charts, text boxes, auto shapes, form controls. Each `ShapeInfo` holds `Name`, `Type` (the stable drawing-type name: `"Picture"`, `"TextBox"`, `"Chart"`, `"Rectangle"`, …; an unknown engine member renders as `"MsoDrawingType(<n>)"` rather than failing the read), `Text`, `AlternativeText`, and the inclusive zero-based anchor cells `UpperLeftRow`, `UpperLeftColumn`, `LowerRightRow`, `LowerRightColumn`.
+
+```go
+shapes, err := query.ReadShapes(datasource.FilePathSource("report.xlsx"), query.WithSheetIndex(0))
+if err != nil {
+    log.Fatal(err)
+}
+for _, s := range shapes {
+    fmt.Println(s.Type, s.Name, s.Text)
+}
+```

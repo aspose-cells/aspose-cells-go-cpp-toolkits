@@ -4,16 +4,9 @@
 // It converts the sample workbook examples/data/BookText.xlsx through the
 // sink-based converter.Convert, choosing the output shape by picking a sink:
 //
-//   - datasource.BytesSink:   spreadsheet -> []byte (PDF with options)
-//   - datasource.WriterSink:  spreadsheet -> io.Writer (Markdown)
-//   - datasource.FilePathSink:file -> file, format from the extension (CSV/JSON)
-//
-// and through the three earlier converter entry points (kept as deprecated thin
-// wrappers) so every converter API is exercised:
-//
-//   - ConvertSpreadsheet:       spreadsheet -> []byte
-//   - ConvertToWriter:          spreadsheet -> io.Writer
-//   - ConvertSpreadsheetToFile: file -> file, format from the extension
+//   - datasource.BytesSink:    spreadsheet -> []byte (PDF with options)
+//   - datasource.WriterSink:   spreadsheet -> io.Writer (Markdown, CSV)
+//   - datasource.FilePathSink: spreadsheet -> file (CSV, JSON, XLSX, HTML)
 //
 // Outputs are written to examples/convert/out.
 package main
@@ -71,8 +64,8 @@ func main() {
 		examples.Fatalf("convert to markdown: %v", err)
 	}
 
-	// File -> file: resolve the output format from the extension, then hand a
-	// FilePathSink to Convert.
+	// Spreadsheet -> file: resolve the output format from the extension, then
+	// hand a FilePathSink to Convert.
 	for _, out := range []string{examples.OutPath("convert", "report.csv"), examples.OutPath("convert", "report.json")} {
 		ext := filepath.Ext(out)[1:]
 		opt := formats.Get(ext)
@@ -84,21 +77,13 @@ func main() {
 		}
 	}
 
-	// Deprecated wrappers, kept for backward compatibility. New code should use
-	// converter.Convert with an appropriate sink as above.
-
-	// ConvertSpreadsheet returns the converted content as []byte (XLSX here,
-	// preserving the original workbook structure).
-	bytesData, err := converter.ConvertSpreadsheet(source, ooxml.New())
-	if err != nil {
-		examples.Fatalf("convert spreadsheet: %v", err)
-	}
-	if err := os.WriteFile(examples.OutPath("convert", "copy.xlsx"), bytesData, 0o644); err != nil {
-		examples.Fatal(err)
+	// An XLSX copy keeps the workbook structure through the ooxml option.
+	if err := converter.Convert(source, ooxml.New(), datasource.FilePathSink(examples.OutPath("convert", "copy.xlsx"))); err != nil {
+		examples.Fatalf("convert to xlsx: %v", err)
 	}
 
-	// ConvertToWriter writes straight into an io.Writer (CSV here).
-	csvFile, err := os.Create(examples.OutPath("convert", "legacy.csv"))
+	// CSV streamed straight into an io.Writer via a WriterSink.
+	csvFile, err := os.Create(examples.OutPath("convert", "stream.csv"))
 	if err != nil {
 		examples.Fatal(err)
 	}
@@ -106,14 +91,18 @@ func main() {
 	if csvOpt == nil {
 		examples.Fatal(`no registered format for "csv"`)
 	}
-	if err := converter.ConvertToWriter(source, csvFile, csvOpt); err != nil {
+	if err := converter.Convert(source, csvOpt, datasource.NewWriterSink(csvFile)); err != nil {
 		examples.Fatalf("convert to writer: %v", err)
 	}
 	csvFile.Close()
 
-	// ConvertSpreadsheetToFile infers the output format from the extension.
-	if err := converter.ConvertSpreadsheetToFile(input, examples.OutPath("convert", "legacy.html")); err != nil {
-		examples.Fatalf("convert to file: %v", err)
+	// HTML written by the engine straight to its destination file.
+	htmlOpt := formats.Get("html")
+	if htmlOpt == nil {
+		examples.Fatal(`no registered format for "html"`)
+	}
+	if err := converter.Convert(source, htmlOpt, datasource.FilePathSink(examples.OutPath("convert", "page.html"))); err != nil {
+		examples.Fatalf("convert to html: %v", err)
 	}
 
 	log.Println("conversion complete; outputs written to examples/convert/out")
