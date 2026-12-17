@@ -11,7 +11,6 @@ permissions:
 
 env:
   GO_VERSION: "1.21.x"
-  ASPOSE_MODULE: github.com/aspose-cells/aspose-cells-go-cpp/v26@v26.10.0
   # Repository secret. Empty for pull requests from forks, in which case the
   # engine steps below are skipped and the static/compile gates still run.
   ASPOSE_LICENSE_B64: ${{ secrets.ASPOSE_LICENSE_B64 }}
@@ -43,12 +42,8 @@ jobs:
             exit 1
           fi
 
-      - name: Resolve native library
-        run: |
-          go mod download
-          lib="$(go env GOMODCACHE)/${ASPOSE_MODULE}/lib/linux_x86_64"
-          test -f "$lib/libAspose.Cells.CWrapper.so"
-          echo "LD_LIBRARY_PATH=$lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+      - name: Download modules
+        run: go mod download
 
       - name: go vet
         run: go vet ./...
@@ -86,23 +81,6 @@ jobs:
 
       - name: Download modules
         run: go mod download
-
-      - name: Resolve native library (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          lib="$(go env GOMODCACHE)/${ASPOSE_MODULE}/lib/linux_x86_64"
-          test -f "$lib/libAspose.Cells.CWrapper.so"
-          echo "LD_LIBRARY_PATH=$lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-
-      - name: Resolve native library (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $lib = Join-Path (go env GOMODCACHE) "$($env:ASPOSE_MODULE)/lib/win_x86_64"
-          if (-not (Test-Path (Join-Path $lib "Aspose.Cells.CWrapper.dll"))) {
-            throw "Aspose.Cells.CWrapper.dll not found under $lib"
-          }
-          $lib | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Decode license (Linux)
         if: runner.os == 'Linux' && env.ASPOSE_LICENSE_B64 != ''
