@@ -107,6 +107,15 @@ jobs:
         if: env.ASPOSE_LICENSE_B64 != ''
         run: go test ./... -count=1 -timeout 20m
 
+      - name: Run examples (Linux)
+        if: runner.os == 'Linux' && env.ASPOSE_LICENSE_B64 != ''
+        run: ./examples/run_all.sh
+
+      - name: Run examples (Windows)
+        if: runner.os == 'Windows' && env.ASPOSE_LICENSE_B64 != ''
+        shell: pwsh
+        run: ./examples/run_all.ps1
+
       - name: Race detector
         if: env.ASPOSE_LICENSE_B64 != ''
         run: go test ./tests -race -count=1 -timeout 30m
